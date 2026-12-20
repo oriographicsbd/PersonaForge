@@ -42,16 +42,18 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Install Capacitor Assets
+        run: npm install --no-save @capacitor/assets
+
       - name: Build web app
         run: npm run build
 
       - name: Add Android platform
         run: npx cap add android
-- name: Install Capacitor Assets
-  run: npm install --no-save @capacitor/assets
 
-- name: Generate Android App Icon
-  run: npx @capacitor/assets generate --android
+      - name: Generate Android App Icon
+        run: npx @capacitor/assets generate --android
+
       - name: Sync Android
         run: npx cap sync android
 
@@ -65,4 +67,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PersonaForge-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/PersonaForge.apk
