@@ -39,20 +39,32 @@ jobs:
             "platforms;android-35" \
             "build-tools;35.0.0"
 
-      - name: Install dependencies
+      - name: Check Icon Source
+        run: |
+          echo "Checking PersonaForge icon..."
+          ls -lah assets/
+          test -f assets/icon.png
+          file assets/icon.png
+
+      - name: Install Dependencies
         run: npm install
 
       - name: Install Capacitor Assets
         run: npm install --no-save @capacitor/assets
 
-      - name: Build web app
+      - name: Build Web App
         run: npm run build
 
-      - name: Add Android platform
+      - name: Add Android Platform
         run: npx cap add android
 
       - name: Generate Android App Icon
         run: npx @capacitor/assets generate --android
+
+      - name: Check Generated Icons
+        run: |
+          echo "Generated Android launcher resources:"
+          find android/app/src/main/res -type f | sort | grep -E 'mipmap|ic_launcher'
 
       - name: Sync Android
         run: npx cap sync android
@@ -64,10 +76,13 @@ jobs:
           ./gradlew assembleDebug
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk PersonaForge.apk
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk PersonaForge.apk
+          ls -lh PersonaForge.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PersonaForge
           path: PersonaForge.apk
+          if-no-files-found: error
