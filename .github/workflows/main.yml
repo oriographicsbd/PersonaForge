@@ -1,5 +1,5 @@
 
-name: Android APK
+name: PersonaForge Android APK
 
 on:
   workflow_dispatch:
@@ -30,21 +30,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK packages
+      - name: Check Public Icon
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
-
-      - name: Check Icon Source
-        run: |
-          echo "Checking PersonaForge icon..."
-          ls -lah assets/
-          test -f assets/icon.png
-          file assets/icon.png
+          echo "Checking public/icon.png..."
+          ls -lah public/
+          test -f public/icon.png
+          file public/icon.png
 
       - name: Install Dependencies
         run: npm install
@@ -55,16 +46,16 @@ jobs:
       - name: Build Web App
         run: npm run build
 
+      - name: Prepare Capacitor Icon
+        run: |
+          mkdir -p assets
+          cp public/icon.png assets/icon.png
+
       - name: Add Android Platform
         run: npx cap add android
 
       - name: Generate Android App Icon
         run: npx @capacitor/assets generate --android
-
-      - name: Check Generated Icons
-        run: |
-          echo "Generated Android launcher resources:"
-          find android/app/src/main/res -type f | sort | grep -E 'mipmap|ic_launcher'
 
       - name: Sync Android
         run: npx cap sync android
