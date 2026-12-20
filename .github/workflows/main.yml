@@ -9,6 +9,7 @@ on:
 
 jobs:
   build:
+    name: Build PersonaForge APK
     runs-on: ubuntu-latest
 
     env:
@@ -16,61 +17,102 @@ jobs:
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
-      - name: Checkout
+      # 1. Download repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # 2. Setup Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
+      # 3. Setup Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Check Public Icon
+      # 4. Check Icon
+      - name: Check Icon Source
         run: |
-          echo "Checking public/icon.png..."
-          ls -lah public/
-          test -f public/icon.png
-          file public/icon.png
+          echo "Checking root icon.png..."
+          ls -lah
+          test -f icon.png
+          file icon.png
 
+      # 5. Install Android SDK
+      - name: Setup Android SDK
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+
+          yes | "$SDKMANAGER" --licenses || true
+
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      # 6. Install project dependencies
       - name: Install Dependencies
         run: npm install
 
+      # 7. Install Capacitor Assets
       - name: Install Capacitor Assets
         run: npm install --no-save @capacitor/assets
 
+      # 8. Build Web App
       - name: Build Web App
         run: npm run build
 
+      # 9. Prepare Icon
       - name: Prepare Capacitor Icon
         run: |
           mkdir -p assets
-          cp public/icon.png assets/icon.png
+          cp icon.png assets/icon.png
 
+          echo "Prepared Android icon:"
+          file assets/icon.png
+
+      # 10. Add Android Platform if missing
       - name: Add Android Platform
-        run: npx cap add android
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          else
+            echo "Android platform already exists."
+          fi
 
+      # 11. Generate Android Launcher Icon
       - name: Generate Android App Icon
-        run: npx @capacitor/assets generate --android
+        run: |
+          npx @capacitor/assets generate --android
 
+      # 12. Check Generated Icons
+      - name: Check Generated Icons
+        run: |
+          echo "Checking Android launcher icons..."
+          find android/app/src/main/res -type f | grep -E 'mipmap|ic_launcher' || true
+
+      # 13. Sync Capacitor
       - name: Sync Android
         run: npx cap sync android
 
+      # 14. Build APK
       - name: Build APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      # 15. Rename APK
       - name: Rename APK
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk PersonaForge.apk
           ls -lh PersonaForge.apk
 
+      # 16. Upload APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
